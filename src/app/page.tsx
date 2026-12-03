@@ -18,8 +18,8 @@ export default function Home() {
       <h1 className="sr-only">{SITE_NAME}</h1>
       <p className="sr-only">
         Walk through a real cubic millimetre of mouse visual cortex in 3D: {int.format(facts.neuronCount)} real neurons and{" "}
-        {int.format(facts.synapseCount)} real synapses from the MICrONS dataset, with a live spiking simulation running in the
-        browser on WebGPU.
+        {int.format(facts.synapseCount)} real synapses from the MICrONS minnie65 volume. The wiring is measured, and a toy
+        spiking simulation runs on it live in your browser.
       </p>
     </Experience>
   );

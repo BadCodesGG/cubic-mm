@@ -5,7 +5,7 @@ vi.mock("next/font/google", () => ({ Geist: () => ({ variable: "" }), Geist_Mono
 import { metadata as layoutMetadata } from "@/app/layout";
 import { metadata as aboutMetadata } from "@/app/about/page";
 import { metadata as homeMetadata } from "@/app/page";
-import { OG_IMAGE, pageMetadata, shareTitle, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
+import { OG_IMAGE, pageMetadata, shareTitle, SITE_NAME, SITE_TITLE, SITE_URL, siteUrl } from "@/lib/site";
 
 type Images = unknown[] | undefined;
 const ogImages = (m: { openGraph?: unknown }) => (m.openGraph as { images?: Images }).images;
@@ -49,5 +49,33 @@ describe("share image", () => {
   it("/ and /about each have their own og:url", () => {
     expect(homeMetadata.openGraph).toMatchObject({ title: SITE_TITLE, url: "/" });
     expect((aboutMetadata.openGraph as { url?: string }).url).toBe("/about");
+  });
+});
+
+describe("titles", () => {
+  it("the home page and the layout default carry the searchable title", () => {
+    expect(SITE_TITLE).toBe("One Cubic Millimetre · real mouse brain neurons in 3D");
+    expect(homeMetadata.title).toBe(SITE_TITLE);
+    expect(layoutMetadata.title).toEqual({ default: SITE_TITLE, template: `%s | ${SITE_NAME}` });
+    expect((layoutMetadata.openGraph as { title?: string }).title).toBe(SITE_TITLE);
+  });
+
+  it.each([
+    ["layout", layoutMetadata],
+    ["/", homeMetadata],
+    ["/about", aboutMetadata],
+  ])("%s: og and twitter titles and descriptions match each other and the page", (_name, m) => {
+    const og = m.openGraph as { title?: string; description?: string };
+    const tw = m.twitter as { title?: string; description?: string };
+    expect(og.title).toBe(tw.title);
+    expect(og.description).toBe(tw.description);
+    expect(og.description).toBe(m.description);
+  });
+});
+
+describe("siteUrl", () => {
+  it("writes the home URL as Next writes its canonical tag, with no trailing slash", () => {
+    expect(siteUrl("/")).toBe("https://cubic.badcodes.dev");
+    expect(siteUrl("/about")).toBe("https://cubic.badcodes.dev/about");
   });
 });

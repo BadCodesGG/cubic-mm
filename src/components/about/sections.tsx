@@ -1,5 +1,6 @@
 import { DEFAULT_PARAMS } from "@/engine/sim/model";
 import type { DatasetFacts } from "@/lib/dataset-facts";
+import { BADCODES } from "@/lib/site";
 import { Kbd, LINK, Section, Stat, Table } from "./section";
 
 const int = new Intl.NumberFormat("en-US");
@@ -125,8 +126,8 @@ export function HowItWasBuilt() {
       </p>
       <p>
         Built with Claude Code by{" "}
-        <a href="https://badcodes.dev" target="_blank" rel="noreferrer" className={LINK}>
-          BadCodes
+        <a href={BADCODES.url} target="_blank" rel="noreferrer" className={LINK}>
+          {BADCODES.name}
         </a>
         .
       </p>

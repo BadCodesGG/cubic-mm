@@ -1,4 +1,4 @@
-import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
+import { BADCODES, SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 
 /** schema.org description of the site, rendered once by the root layout. */
 export function webApplicationJsonLd() {
@@ -8,7 +8,7 @@ export function webApplicationJsonLd() {
     name: SITE_NAME,
     url: siteUrl("/"),
     description: SITE_DESCRIPTION,
-    author: { "@type": "Organization", name: "BadCodes", url: "https://badcodes.dev" },
+    author: { "@type": "Organization", ...BADCODES },
     applicationCategory: "EducationalApplication",
     operatingSystem: "Any (web browser)",
   };
