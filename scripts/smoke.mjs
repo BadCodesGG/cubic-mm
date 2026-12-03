@@ -107,6 +107,12 @@ function checkSecurityHeaders(label, res) {
   check(`${label} sends nosniff, the referrer policy and frame-ancestors`, ok, `${h.get("x-content-type-options")} | ${h.get("referrer-policy")} | ${h.get("content-security-policy")}`);
 }
 
+/** The hydrated page has exactly one <h1>: the server-rendered one, not a title in the still or the HUD. */
+async function checkOneHeading(page, label) {
+  const h1 = await page.evaluate(() => [...document.querySelectorAll("h1")].map((h) => h.textContent));
+  check(`${label}: exactly one <h1>`, h1.length === 1, h1.join(" | ") || "none");
+}
+
 const decode = (s) => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
 async function runWebGPU(browser) {
@@ -125,6 +131,8 @@ async function runWebGPU(browser) {
     if (SOFTWARE) skip('__cmm.sim.mode === "gpu"', `--allow-software, got ${info.mode}`);
     else check('__cmm.sim.mode === "gpu"', info.mode === "gpu", info.mode);
     check('__cmm.dataset === "real"', info.dataset === "real", info.dataset);
+    await page.waitForSelector('[data-hud-panel="status"]', { timeout: 30_000 * SLOW });
+    await checkOneHeading(page, "WebGPU run with the HUD up");
     check("?select=hero selected the hero neuron", info.selected >= 0, `neuron ${info.selected}`);
 
     // Click the canvas centre (the visitor's gesture: it also asks for pointer lock), then make sure a
@@ -181,6 +189,20 @@ async function runWebGPU(browser) {
   checkSecurityHeaders("the OG image", og);
 }
 
+/** Reduced motion shows the still and its title instead of the engine. */
+async function runStill(browser) {
+  console.log("-- reduced motion (the still)");
+  const context = await browser.newContext({ viewport: VIEWPORT, reducedMotion: "reduce" });
+  try {
+    const page = await context.newPage();
+    await page.goto(`${BASE}/`, { waitUntil: "load" });
+    await page.getByRole("button", { name: "Enter anyway" }).waitFor({ timeout: 30_000 * SLOW });
+    await checkOneHeading(page, "reduced-motion still");
+  } finally {
+    await context.close();
+  }
+}
+
 async function runWebGL(browser) {
   console.log("-- b. WebGPU disabled (?webgl=1)");
   const { context, page, problems } = await openExperience(browser, "webgl=1");
@@ -188,6 +210,8 @@ async function runWebGL(browser) {
     const info = await page.evaluate(() => ({ isWebGPU: window.__cmm.isWebGPU, mode: window.__cmm.sim.mode }));
     check("__cmm.isWebGPU === false", info.isWebGPU === false, String(info.isWebGPU));
     check('__cmm.sim.mode === "cpu"', info.mode === "cpu", info.mode);
+    await page.waitForSelector('[data-hud-panel="status"]', { timeout: 30_000 * SLOW });
+    await checkOneHeading(page, "?webgl=1 run with the HUD up");
     await page.waitForFunction(() => window.__cmm.sim.spikes > 0, null, { timeout: 30_000 * SLOW }).catch(() => {});
     const spikes = await page.evaluate(() => window.__cmm.sim.spikes);
     check("the CPU simulation spiked", spikes > 0, `${spikes} spikes`);
@@ -232,6 +256,7 @@ try {
   const soft = await launch(WEBGL_ARGS);
   try {
     await runWebGL(soft);
+    await runStill(soft);
   } finally {
     await soft.close();
   }

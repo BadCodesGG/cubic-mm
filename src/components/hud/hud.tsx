@@ -267,9 +267,10 @@ export function Hud({ app }: { app: App }) {
 
       {/* On a narrow screen the status wraps short of the About and sound buttons in the corner. */}
       <header data-hud-panel="status" className="absolute left-5 right-40 top-5 sm:right-auto">
-        <h1 className="font-mono text-[11px] uppercase tracking-[0.28em] text-slate-200" style={SHADOW}>
+        {/* Not a heading: the page's one <h1> is server-rendered by src/app/page.tsx. */}
+        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-slate-200" style={SHADOW}>
           One Cubic Millimetre
-        </h1>
+        </p>
         <StatusLine app={app} />
         <TimeStatus app={app} /> {/* r3/tour */}
         <TimeControl app={app} /> {/* r3/tour */}
