@@ -8,6 +8,8 @@ import type { Metadata } from "next";
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://cubic.badcodes.dev";
 
 export const SITE_NAME = "One Cubic Millimetre";
+/** The home page's `<title>` and card title. Sub-pages keep the `%s | ${SITE_NAME}` template. */
+export const SITE_TITLE = `${SITE_NAME} · real mouse brain neurons in 3D`;
 export const SITE_DESCRIPTION =
   "Walk through a real cubic millimetre of mouse brain: real neurons, real wiring, a live simulation.";
 
@@ -21,6 +23,17 @@ export const OG_IMAGE = {
   height: 630,
   alt: "Real mouse-brain neurons and their wiring, glowing in the dark: One Cubic Millimetre",
 };
+
+/** Every indexable page route, for the sitemap. site.test.ts fails when a page.tsx is missing here. */
+export const PAGE_ROUTES = ["/", "/about"] as const;
+
+/**
+ * An absolute production URL for a path on this site, with no trailing slash: the form Next writes
+ * in the canonical tag (`https://cubic.badcodes.dev` for the home page), so the sitemap agrees with it.
+ */
+export function siteUrl(path: string): string {
+  return new URL(path, SITE_URL).toString().replace(/\/$/, "");
+}
 
 /**
  * The title a card shows, which is the page's own `<title>`. The layout's template

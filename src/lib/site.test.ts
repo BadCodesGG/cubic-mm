@@ -5,7 +5,7 @@ vi.mock("next/font/google", () => ({ Geist: () => ({ variable: "" }), Geist_Mono
 import { metadata as layoutMetadata } from "@/app/layout";
 import { metadata as aboutMetadata } from "@/app/about/page";
 import { metadata as homeMetadata } from "@/app/page";
-import { OG_IMAGE, pageMetadata, shareTitle, SITE_NAME, SITE_URL } from "@/lib/site";
+import { OG_IMAGE, pageMetadata, shareTitle, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site";
 
 type Images = unknown[] | undefined;
 const ogImages = (m: { openGraph?: unknown }) => (m.openGraph as { images?: Images }).images;
@@ -47,7 +47,7 @@ describe("share image", () => {
   });
 
   it("/ and /about each have their own og:url", () => {
-    expect(homeMetadata.openGraph).toMatchObject({ title: SITE_NAME, url: "/" });
+    expect(homeMetadata.openGraph).toMatchObject({ title: SITE_TITLE, url: "/" });
     expect((aboutMetadata.openGraph as { url?: string }).url).toBe("/about");
   });
 });

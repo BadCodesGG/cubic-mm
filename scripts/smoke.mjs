@@ -107,6 +107,13 @@ function checkSecurityHeaders(label, res) {
   check(`${label} sends nosniff, the referrer policy and frame-ancestors`, ok, `${h.get("x-content-type-options")} | ${h.get("referrer-policy")} | ${h.get("content-security-policy")}`);
 }
 
+/** Once the HUD is up, the hydrated page still has exactly one <h1>: the server-rendered one. */
+async function checkOneHeading(page, label) {
+  await page.waitForSelector('[data-hud-panel="status"]', { timeout: 30_000 * SLOW });
+  const h1 = await page.evaluate(() => [...document.querySelectorAll("h1")].map((h) => h.textContent));
+  check(`${label}: exactly one <h1> with the HUD up`, h1.length === 1, h1.join(" | ") || "none");
+}
+
 const decode = (s) => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
 async function runWebGPU(browser) {
@@ -125,6 +132,7 @@ async function runWebGPU(browser) {
     if (SOFTWARE) skip('__cmm.sim.mode === "gpu"', `--allow-software, got ${info.mode}`);
     else check('__cmm.sim.mode === "gpu"', info.mode === "gpu", info.mode);
     check('__cmm.dataset === "real"', info.dataset === "real", info.dataset);
+    await checkOneHeading(page, "WebGPU run");
     check("?select=hero selected the hero neuron", info.selected >= 0, `neuron ${info.selected}`);
 
     // Click the canvas centre (the visitor's gesture: it also asks for pointer lock), then make sure a
@@ -188,12 +196,25 @@ async function runWebGL(browser) {
     const info = await page.evaluate(() => ({ isWebGPU: window.__cmm.isWebGPU, mode: window.__cmm.sim.mode }));
     check("__cmm.isWebGPU === false", info.isWebGPU === false, String(info.isWebGPU));
     check('__cmm.sim.mode === "cpu"', info.mode === "cpu", info.mode);
+    await checkOneHeading(page, "?webgl=1 run");
     await page.waitForFunction(() => window.__cmm.sim.spikes > 0, null, { timeout: 30_000 * SLOW }).catch(() => {});
     const spikes = await page.evaluate(() => window.__cmm.sim.spikes);
     check("the CPU simulation spiked", spikes > 0, `${spikes} spikes`);
     check("no console errors or THREE warnings", problems.length === 0, problems.join(" | "));
   } finally {
     await context.close();
+  }
+
+  // Reduced motion shows the still and its title instead of the engine: still one <h1>.
+  const still = await browser.newContext({ viewport: VIEWPORT, reducedMotion: "reduce" });
+  try {
+    const page = await still.newPage();
+    await page.goto(`${BASE}/`, { waitUntil: "load" });
+    await page.getByRole("button", { name: "Enter anyway" }).waitFor({ timeout: 30_000 });
+    const h1 = await page.evaluate(() => [...document.querySelectorAll("h1")].map((h) => h.textContent));
+    check("reduced-motion still: exactly one <h1>", h1.length === 1, h1.join(" | ") || "none");
+  } finally {
+    await still.close();
   }
 
   // /about must be readable at phone width: no sideways scroll.

@@ -60,7 +60,8 @@ function Still({ children }: { children?: ReactNode }) {
       />
       <div className="absolute inset-0 bg-gradient-to-t from-[#04060b]/85 via-[#04060b]/5 to-[#04060b]/20" />
       <div className="absolute bottom-8 left-6 max-w-[34rem] pr-6 sm:left-10">
-        <h1 className="font-mono text-[11px] uppercase tracking-[0.28em] text-slate-200">One Cubic Millimetre</h1>
+        {/* Not a heading: the page's one <h1> is server-rendered by src/app/page.tsx. */}
+        <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-slate-200">One Cubic Millimetre</p>
         {children}
       </div>
     </div>
@@ -70,9 +71,9 @@ function Still({ children }: { children?: ReactNode }) {
 /**
  * Full-viewport canvas for the brain volume. The engine (and three) is imported on the client
  * only, after mount and after a capability probe at idle, so the server-rendered page is just the
- * dark frame and the loader.
+ * dark frame, the loader and `children` (the page's visually hidden heading and intro).
  */
-export default function Experience() {
+export default function Experience({ children }: { children?: ReactNode }) {
   const [gate, setGate] = useState<Gate>("probing");
   const [load, setLoad] = useState<LoadState>({ fraction: 0, label: "Preparing" });
   const [ready, setReady] = useState(false);
@@ -144,6 +145,7 @@ export default function Experience() {
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-[#04060b] text-slate-300 select-none">
+      {children}
       <canvas
         ref={setCanvas}
         className={`h-full w-full outline-none ${running ? "block" : "hidden"}`}
