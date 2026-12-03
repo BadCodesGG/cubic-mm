@@ -118,7 +118,7 @@ export function HowItWasBuilt() {
   return (
     <Section id="built" kicker="04 · Craft" title="How it was built">
       <p>
-        Next.js 16 and React for the page and the HUD. The scene is three.js r186 on the WebGPURenderer, with the
+        Next.js 16 and React for the page and the HUD. The scene is three.js r187 on the WebGPURenderer, with the
         simulation running as TSL compute shaders, so every neuron and synapse steps on the GPU each frame. Without
         WebGPU it falls back to WebGL2 in a lite mode, with the same model running in a Web Worker. The sound is
         procedural Web Audio: nothing is sampled.

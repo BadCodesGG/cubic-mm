@@ -45,7 +45,7 @@ src/components/      The React HUD, panels, search, minimap and the about page.
 scripts/             Smoke test, GPU/CPU parity check, reproducible screenshots.
 ```
 
-**Rendering.** three.js r186 on the `WebGPURenderer`, materials written in TSL so one shader graph serves both backends. Every skeleton edge is an instanced, view-aligned ribbon; the spike glow is a travelling front computed from each node's path distance to the soma, so a small buffer of spike times animates over two million segments with no per-frame CPU work. Post-processing is bloom, grain and vignette through the `RenderPipeline`.
+**Rendering.** three.js r187 on the `WebGPURenderer`, materials written in TSL so one shader graph serves both backends. Every skeleton edge is an instanced, view-aligned ribbon; the spike glow is a travelling front computed from each node's path distance to the soma, so a small buffer of spike times animates over two million segments with no per-frame CPU work. Post-processing is bloom, grain and vignette through the `RenderPipeline`.
 
 **Simulation.** Each frame a synapse kernel (one thread per synapse) checks the presynaptic cell's last eight spike times for a pulse landing in this step and accumulates the weight into the target with an atomic add; a neuron kernel integrates, thresholds, and writes spike times back into the buffer the ribbons read. A visitor's stimulus is delivered with extra gain that decays hop by hop, so a cascade is visible; the background dynamics are untouched. `scripts/parity.mjs` proves the GPU and CPU paths agree.
 
@@ -55,7 +55,7 @@ scripts/             Smoke test, GPU/CPU parity check, reproducible screenshots.
 
 - Never use `ShaderMaterial`, `onBeforeCompile` or `EffectComposer`: they do not run on the WebGPU backend. Materials are TSL node materials, and post-processing is a `RenderPipeline` with TSL display nodes from `three/examples/jsm/tsl/display/`.
 - Gate compute on `renderer.backend.isWebGPUBackend`. The WebGL2 fallback compiles TSL to GLSL but has no real compute, so lite mode runs the same simulation in a Web Worker (`src/engine/sim/model.ts`).
-- Do not construct `THREE.Clock`. three r186 deprecates it with a console warning, and the smoke test fails on any `THREE.` warning.
+- Do not construct `THREE.Clock`. three r187 deprecates it (since r183) with a console warning, and the smoke test fails on any `THREE.` warning.
 - `src/engine/format.ts` is the binary data contract and `pipeline/pack.py` mirrors it byte for byte. `format.test.ts` round-trips the TypeScript encoders and `data-integrity.test.ts` checks the committed files: change one side, change the other and run both.
 - Data is in µm with y as depth (the pia at low y). Positions are u16 quantised against `manifest.boundsUm`, path distance is quarter-µm u16 and radius is nm u16.
 - The MICrONS credit is required by its licence: the manifest carries the citation and `/about` must show it.
@@ -64,7 +64,7 @@ scripts/             Smoke test, GPU/CPU parity check, reproducible screenshots.
 
 ## Running it
 
-Node 22 or 24.
+Node 22 (22.13 or later) or 24.
 
 `package.json` `overrides` force `minimatch` ^11.0.8 under `@typescript-eslint/typescript-estree` (the lint parser) to clear GHSA-g3hv-75wg-m249 (minimatch >=7.0.0 <11.0.1). The parent declares an older major and only calls the named `minimatch()` export, which 11 keeps. Drop the override once it declares a fixed range (`npm view @typescript-eslint/typescript-estree dependencies`), then rerun `npm audit`.
 
