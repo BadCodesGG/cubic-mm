@@ -35,6 +35,7 @@ import { publishAudio, unpublishAudio } from "./audio/handle";
 import { FlyControls, heroPath, WORLD_UP, type CameraPose, type HeroAnchor } from "./camera/fly";
 // --- r1/nav: navigation imports (picker, ride camera, HUD frame) ---
 import { Picker } from "./picker";
+import { sceneHasKeys } from "./scene-focus";
 import { AHEAD_UM, RideCamera } from "./camera/ride";
 import { createHudFrame, updateHudFrame, type HudFrame } from "./camera/view";
 import type { Stick } from "./camera/touch";
@@ -658,6 +659,8 @@ export async function startApp(canvas: HTMLCanvasElement, opts: AppOptions = {})
       return;
     }
     if (!tour.running || tourHoldAt !== null) return;
+    // A key or wheel while reading the copy below the scene stays the page's.
+    if ((e.type === "keydown" || e.type === "wheel") && !sceneHasKeys(canvas)) return;
     if (e.target instanceof Element && e.target.closest("button, a, [role='button']")) return;
     if (e instanceof KeyboardEvent && (MODIFIERS.has(e.code) || e.ctrlKey || e.metaKey || e.altKey)) return;
     e.stopPropagation();
@@ -671,7 +674,7 @@ export async function startApp(canvas: HTMLCanvasElement, opts: AppOptions = {})
   }
 
   const onAppKey = (e: KeyboardEvent) => {
-    if (scripted || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (scripted || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !sceneHasKeys(canvas)) return;
     if (e.target instanceof Element && e.target.closest("input, textarea, select, [contenteditable]")) return;
     if (e.code === "KeyH") bus.emit("home", {});
     else if (e.code === "KeyP") bus.emit("screenshot", {});
@@ -738,6 +741,7 @@ export async function startApp(canvas: HTMLCanvasElement, opts: AppOptions = {})
   // Any input skips a story, as it does the tour; buttons keep working.
   const onStoryInput = (e: Event) => {
     if (e.type === "click" || !story.running || storyHoldAt !== null) return;
+    if ((e.type === "keydown" || e.type === "wheel") && !sceneHasKeys(canvas)) return;
     if (e.target instanceof Element && e.target.closest("button, a, [role='button']")) return;
     if (e instanceof KeyboardEvent && (MODIFIERS.has(e.code) || e.ctrlKey || e.metaKey || e.altKey)) return;
     e.stopPropagation();

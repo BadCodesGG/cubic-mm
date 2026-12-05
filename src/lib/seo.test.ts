@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
-import { serializeJsonLd, webApplicationJsonLd } from "@/lib/json-ld";
+import { serializeJsonLd, siteJsonLd } from "@/lib/json-ld";
 import { PAGE_ROUTES, SITE_URL } from "@/lib/site";
 
 /** Every page.tsx under src/app as a route path; route groups `(x)` add no segment. */
@@ -34,28 +34,36 @@ describe("sitemap", () => {
 });
 
 describe("robots", () => {
-  it("allows every crawler everywhere and points at the sitemap", () => {
+  it("allows every crawler everywhere but the IndexNow rewrite target, and points at the sitemap", () => {
     const r = robots();
-    expect(r.rules).toEqual({ userAgent: "*", allow: "/" });
+    expect([r.rules].flat()[0]).toEqual({ userAgent: "*", allow: "/", disallow: ["/indexnow/"] });
     expect(r.sitemap).toBe("https://cubic.badcodes.dev/sitemap.xml");
   });
 });
 
 describe("JSON-LD", () => {
-  const ld = webApplicationJsonLd();
+  const nodes = (siteJsonLd()["@graph"] ?? []) as Record<string, unknown>[];
+  const ld = nodes.find((n) => n["@type"] === "WebApplication") ?? {};
+  const site = nodes.find((n) => n["@type"] === "WebSite") ?? {};
 
-  it("is a schema.org WebApplication carrying every required field", () => {
-    expect(ld["@context"]).toBe("https://schema.org");
-    expect(ld["@type"]).toBe("WebApplication");
+  it("is one schema.org graph: the WebSite and a WebApplication carrying every required field", () => {
+    expect(siteJsonLd()["@context"]).toBe("https://schema.org");
+    expect(nodes.map((n) => n["@type"])).toEqual(["WebSite", "WebApplication"]);
     for (const key of ["name", "url", "description", "applicationCategory", "operatingSystem"] as const) {
       expect(ld[key], key).toBeTruthy();
     }
     expect(ld.operatingSystem).toBe("Any (web browser)");
+    expect(ld.applicationCategory).toBe("EducationalApplication");
   });
 
-  it("points at the production home page and credits BadCodes as the author", () => {
+  it("points at the production home page, part of badcodes.dev and authored by its Person", () => {
     expect(ld.url).toBe("https://cubic.badcodes.dev");
-    expect(ld.author).toEqual({ "@type": "Organization", name: "BadCodes", url: "https://badcodes.dev" });
+    expect(ld.isPartOf).toEqual({ "@id": "https://cubic.badcodes.dev/#website" });
+    expect(ld.author).toEqual({ "@id": "https://badcodes.dev/#person" });
+    expect(site["@id"]).toBe("https://cubic.badcodes.dev/#website");
+    expect(site.isPartOf).toEqual({ "@id": "https://badcodes.dev/#website" });
+    expect(site.author).toEqual({ "@id": "https://badcodes.dev/#person" });
+    expect(site.publisher).toEqual({ "@id": "https://badcodes.dev/#organization" });
   });
 
   it("serialises without a raw < so the script cannot be closed early", () => {

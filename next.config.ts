@@ -17,6 +17,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
+  // An array is applied after the filesystem routes, so /llms.txt, /llms-full.txt and /robots.txt win.
+  async rewrites() {
+    return [
+      // The IndexNow key file: an IndexNow key is 8 to 128 letters, digits or dashes.
+      { source: "/:key([A-Za-z0-9-]{8,128}).txt", destination: "/indexnow/:key" },
+    ];
+  },
 };
 
 export default nextConfig;

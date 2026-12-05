@@ -5,6 +5,10 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import type { App } from "@/engine/app";
 import { readPrefs, writePref } from "@/engine/prefs";
+import { sceneHasKeys } from "@/engine/scene-focus";
+
+/** Keys a browser scrolls the page with; held while the visitor is flying. */
+const SCROLL_KEYS = new Set(["Space", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"]);
 
 // The HUD reaches into the engine's data helpers (and so into three); it loads with the engine, never
 // with the still or the loader.
@@ -60,7 +64,7 @@ function Still({ children }: { children?: ReactNode }) {
       />
       <div className="absolute inset-0 bg-gradient-to-t from-[#04060b]/85 via-[#04060b]/5 to-[#04060b]/20" />
       <div className="absolute bottom-8 left-6 max-w-[34rem] pr-6 sm:left-10">
-        {/* Not a heading: the page's one <h1> is server-rendered by src/app/page.tsx. */}
+        {/* Not a heading: the page's one <h1> heads the copy below the scene (components/home/home-view.tsx). */}
         <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-slate-200">One Cubic Millimetre</p>
         {children}
       </div>
@@ -69,11 +73,11 @@ function Still({ children }: { children?: ReactNode }) {
 }
 
 /**
- * Full-viewport canvas for the brain volume. The engine (and three) is imported on the client
- * only, after mount and after a capability probe at idle, so the server-rendered page is just the
- * dark frame, the loader and `children` (the page's visually hidden heading and intro).
+ * The brain volume's canvas, one viewport tall at the top of the home page; the page's copy follows
+ * it. The engine (and three) is imported on the client only, after mount and after a capability
+ * probe at idle, so the server-rendered scene is just the dark frame and the loader.
  */
-export default function Experience({ children }: { children?: ReactNode }) {
+export default function Experience() {
   const [gate, setGate] = useState<Gate>("probing");
   const [load, setLoad] = useState<LoadState>({ fraction: 0, label: "Preparing" });
   const [ready, setReady] = useState(false);
@@ -140,12 +144,34 @@ export default function Experience({ children }: { children?: ReactNode }) {
     };
   }, [gate, canvas]);
 
+  // The page scrolls now that the copy sits below the scene. While the mouse is captured the visitor
+  // is flying, so the wheel and Space must not scroll the scene away; Space on the scene (not on a
+  // control or the copy) is the stimulate key, never a page-down.
+  useEffect(() => {
+    if (!canvas) return;
+    const flying = () => document.pointerLockElement === canvas;
+    const onWheel = (e: WheelEvent) => {
+      if (flying()) e.preventDefault();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      if (flying() && SCROLL_KEYS.has(e.code)) return e.preventDefault();
+      const onScene = e.target === document.body || e.target === canvas;
+      if (e.code === "Space" && onScene && sceneHasKeys(canvas)) e.preventDefault();
+    };
+    window.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [canvas]);
+
   const running = gate === "run";
   const showLoader = gate === "probing" || (running && !ready);
 
   return (
-    <main className="fixed inset-0 overflow-hidden bg-[#04060b] text-slate-300 select-none">
-      {children}
+    <div data-scene className="relative h-svh w-full shrink-0 overflow-hidden bg-[#04060b] text-slate-300 select-none">
       <canvas
         ref={setCanvas}
         className={`h-full w-full outline-none ${running ? "block" : "hidden"}`}
@@ -200,6 +226,6 @@ export default function Experience({ children }: { children?: ReactNode }) {
 
       {ready && app ? <Hud app={app} /> : null}
       <AudioToggle />
-    </main>
+    </div>
   );
 }
