@@ -213,7 +213,7 @@ async function attempt(strategy) {
     info.cascade = await page.evaluate(() => window.__cmm.cascade?.() ?? null);
     if (mobile) info.layout = await page.evaluate(layoutReport);
     if (!wantWebGL && !info.isWebGPU) return { ok: false, info, errors, threeWarnings, reason: "fell back to WebGL2" };
-    if (flag("clean")) await page.addStyleTag({ content: "main > :not(canvas) { visibility: hidden !important; }" });
+    if (flag("clean")) await page.addStyleTag({ content: "[data-scene] > :not(canvas) { visibility: hidden !important; }" });
     const out = await nextShotPath();
     await page.screenshot({ path: out });
     return { ok: true, info, errors, threeWarnings, out };

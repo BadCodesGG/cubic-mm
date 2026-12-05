@@ -73,12 +73,17 @@ describe("Picker", () => {
   const stimulates: number[] = [];
   const rides: number[] = [];
 
+  /** The page's scroll as the canvas sees it: 0 at the top, negative once the reader scrolls to the copy. */
+  let scrollY = 0;
+
   beforeEach(() => {
+    scrollY = 0;
     canvasHandlers = new Map();
     windowHandlers = new Map();
     vi.stubGlobal("window", {
       addEventListener: (t: string, f: Handler) => windowHandlers.set(t, f),
       removeEventListener: (t: string) => windowHandlers.delete(t),
+      innerHeight: H,
     });
     vi.stubGlobal("document", { pointerLockElement: null });
     vi.stubGlobal("Element", FakeElement);
@@ -86,7 +91,7 @@ describe("Picker", () => {
       style: { cursor: "" },
       addEventListener: (t: string, f: Handler) => canvasHandlers.set(t, f),
       removeEventListener: (t: string) => canvasHandlers.delete(t),
-      getBoundingClientRect: () => ({ left: 0, top: 0, width: W, height: H }),
+      getBoundingClientRect: () => ({ left: 0, top: scrollY, width: W, height: H, bottom: scrollY + H }),
     } as unknown as HTMLCanvasElement;
     bus = new EventBus();
     selects.length = stimulates.length = rides.length = 0;
@@ -189,6 +194,15 @@ describe("Picker", () => {
     expect(space.preventDefault).toHaveBeenCalled();
     key("KeyR");
     expect([stimulates, rides]).toEqual([[0], [0]]);
+  });
+
+  it("leaves Space and R to the page once the reader has scrolled down to the copy", () => {
+    click(W / 2, H / 2);
+    scrollY = -H;
+    const space = key("Space");
+    key("KeyR");
+    expect(space.preventDefault).not.toHaveBeenCalled();
+    expect([stimulates, rides]).toEqual([[], []]);
   });
 
   it("leaves Space to a focused button", () => {

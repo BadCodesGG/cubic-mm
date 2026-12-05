@@ -15,6 +15,7 @@
 
 import { Vector3, type PerspectiveCamera } from "three/webgpu";
 import type { EventBus } from "./events";
+import { sceneHasKeys } from "./scene-focus";
 
 export const PICK_RADIUS_PX = 24;
 /** A candidate's screen distance is charged this many px per µm of depth, so a nearer soma wins a near tie. */
@@ -154,7 +155,7 @@ export class Picker {
   };
 
   private onKeyDown = (e: KeyboardEvent) => {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.selected < 0) return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.selected < 0 || !sceneHasKeys(this.canvas)) return;
     const onControl = e.target instanceof Element && e.target.closest(INTERACTIVE) !== null;
     if (e.code === "Space" && !onControl) {
       e.preventDefault();
