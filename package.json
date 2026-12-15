@@ -22,20 +22,20 @@
     "data:check": ".venv/Scripts/python pipeline/pack.py --check"
   },
   "dependencies": {
-    "next": "16.4.6",
+    "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "^0.187.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.187.0",
     "eslint": "^10",
-    "eslint-config-next": "16.4.6",
-    "playwright": "1.65",
+    "eslint-config-next": "16.5.1",
+    "playwright": "1.66",
     "tailwindcss": "^4",
     "typescript": "^6",
     "vite": "^8",
